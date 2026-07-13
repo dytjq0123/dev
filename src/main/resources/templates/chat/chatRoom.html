@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="_csrf" th:content="${_csrf.token}">
+    <meta name="_csrf_header" th:content="${_csrf.headerName}">
+    <title th:text="${room.title}">FLOWOLF 채팅</title>
+    <link rel="stylesheet" href="/css/common.css">
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="/css/style_color.css">
+    <link rel="stylesheet" href="/css/style_font.min.css">
+    <link rel="stylesheet" href="/css/style_margin.css">
+    <link rel="stylesheet" href="/css/style_padding.css">
+    <link rel="stylesheet" href="/css/style_chat_icon_popup.css">
+</head>
+<body style="min-width:455px;position:relative;height:650px;overflow:hidden;background:#fff">
+<aside class="chat-room-aside">
+    <strong class="aside-tit">채팅 참여자 목록</strong>
+    <div class="chat-aside-con" id="memberList">
+        <div class="user-list" th:each="chatMember : ${room.members}">
+            <div class="user-profile-img">
+                <i class="icon-circle circle-s"></i>
+                <img th:src="@{/mem/pic(mem_id=${chatMember.memberId})}" alt="" width="40">
+            </div>
+            <div class="user-profile-info">
+                <strong class="size-14 color-black" th:text="${chatMember.nickname}">참여자</strong>
+            </div>
+        </div>
+    </div>
+    <div class="aside-footer">
+        <button type="button" id="leaveButton" class="exitBtn float-left size-14">나가기</button>
+        <button th:if="${room.creatorId == currentMemberId}" type="button" id="renameToggle" class="float-right">방 이름 변경</button>
+    </div>
+</aside>
+
+<div class="body-wrap-full">
+    <header class="chat-room-head back-color-pupple-l">
+        <strong id="roomTitle" class="chat-room-title dis-block size-18 color-white" th:text="${room.title}">채팅방</strong>
+    </header>
+
+    <main id="chatArea">
+        <div id="chatMessageArea" aria-live="polite">
+            <div class="textMsgBoxWrap"
+                 th:each="event : ${room.events}"
+                 th:classappend="${event.memberId != currentMemberId} ? ' left' : ''">
+                <p class="nick" th:if="${event.memberId != currentMemberId}" th:text="${event.nickname}">닉네임</p>
+                <p class="date" th:text="${event.time}">시간</p>
+                <div class="textMsgBox">
+                    <span th:if="${event.kind == 'message'}" th:text="${event.content}">메시지</span>
+                    <a th:if="${event.kind == 'file'}"
+                       th:href="@{/chat/fileDownload(chat_file_no=${event.fileId})}">
+                        <img th:if="${event.inlineImage}"
+                             th:src="@{/chat/img(chat_file_no=${event.fileId})}"
+                             th:alt="${event.fileName}">
+                        <span th:unless="${event.inlineImage}" th:text="${event.fileName}">첨부파일</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <div class="fileBox">
+        <form id="fileForm" th:action="@{/chat/insertChatFile}" method="post" enctype="multipart/form-data">
+            <label for="sendFile" class="fileLable">파일 선택</label>
+            <input type="file" id="sendFile" name="sendFile">
+            <span id="fileName" class="fileName"></span>
+            <input type="hidden" name="chat_no" th:value="${room.chatNo}">
+        </form>
+    </div>
+    <div class="msgBox">
+        <textarea rows="3" id="message" maxlength="4000" placeholder="메시지를 입력하세요."></textarea>
+        <button type="button" id="sendButton">전송</button>
+    </div>
+
+    <form th:if="${room.creatorId == currentMemberId}" id="renameForm" th:action="@{/chat/chatModify}" method="post" hidden>
+        <label for="chatTitle">채팅방 이름</label>
+        <input id="chatTitle" name="chat_title" maxlength="100" required th:value="${room.title}">
+        <input type="hidden" name="chat_no" th:value="${room.chatNo}">
+        <button type="submit">변경</button>
+    </form>
+</div>
+
+<script th:inline="javascript">
+    const chatNo = /*[[${room.chatNo}]]*/ 0;
+    const currentMemberId = /*[[${currentMemberId}]]*/ '';
+    const csrfToken = document.querySelector('meta[name="_csrf"]').content;
+    const csrfHeader = document.querySelector('meta[name="_csrf_header"]').content;
+    const messageArea = document.getElementById('chatMessageArea');
+    let socketOpen = false;
+
+    function createTextElement(tag, className, value) {
+        const element = document.createElement(tag);
+        if (className) element.className = className;
+        element.textContent = value == null ? '' : String(value);
+        return element;
+    }
+
+    function renderEvent(event) {
+        const wrapper = document.createElement('div');
+        wrapper.className = 'textMsgBoxWrap' + (event.memberId === currentMemberId ? '' : ' left');
+        if (event.memberId !== currentMemberId) {
+            wrapper.appendChild(createTextElement('p', 'nick', event.nickname));
+        }
+        wrapper.appendChild(createTextElement('p', 'date', event.time));
+        const box = document.createElement('div');
+        box.className = 'textMsgBox';
+        if (event.kind === 'message') {
+            box.appendChild(createTextElement('span', '', event.content));
+        } else if (event.kind === 'file') {
+            const link = document.createElement('a');
+            link.href = '/chat/fileDownload?chat_file_no=' + encodeURIComponent(event.fileId);
+            if (event.inlineImage) {
+                const image = document.createElement('img');
+                image.src = '/chat/img?chat_file_no=' + encodeURIComponent(event.fileId);
+                image.alt = event.fileName;
+                link.appendChild(image);
+            } else {
+                link.appendChild(createTextElement('span', '', event.fileName));
+            }
+            box.appendChild(link);
+        }
+        wrapper.appendChild(box);
+        messageArea.appendChild(wrapper);
+        messageArea.scrollTop = messageArea.scrollHeight;
+    }
+
+    const socketScheme = location.protocol === 'https:' ? 'wss:' : 'ws:';
+    const socket = new WebSocket(socketScheme + '//' + location.host + '/chat-ws?chat_no=' + encodeURIComponent(chatNo));
+    socket.addEventListener('open', () => { socketOpen = true; });
+    socket.addEventListener('close', () => { socketOpen = false; });
+    socket.addEventListener('message', event => {
+        try {
+            renderEvent(JSON.parse(event.data));
+        } catch (ignored) {
+        }
+    });
+
+    async function postForm(url, formData) {
+        const response = await fetch(url, {method: 'POST', headers: {[csrfHeader]: csrfToken}, body: formData});
+        if (!response.ok) throw new Error('요청을 처리하지 못했습니다.');
+        return response.json();
+    }
+
+    document.getElementById('sendFile').addEventListener('change', event => {
+        const file = event.target.files[0];
+        document.getElementById('fileName').textContent = file ? file.name : '';
+    });
+
+    document.getElementById('sendButton').addEventListener('click', async () => {
+        const message = document.getElementById('message');
+        const fileInput = document.getElementById('sendFile');
+        try {
+            if (message.value.trim()) {
+                const data = new FormData();
+                data.append('chat_no', String(chatNo));
+                data.append('msg', message.value);
+                const event = await postForm('/chat/insertChatCon', data);
+                if (!socketOpen) renderEvent(event);
+                message.value = '';
+            }
+            if (fileInput.files.length) {
+                const data = new FormData(document.getElementById('fileForm'));
+                const event = await postForm('/chat/insertChatFile', data);
+                if (!socketOpen) renderEvent(event);
+                fileInput.value = '';
+                document.getElementById('fileName').textContent = '';
+            }
+        } catch (error) {
+            window.alert(error.message);
+        }
+    });
+
+    document.getElementById('leaveButton').addEventListener('click', async () => {
+        const data = new FormData();
+        data.append('chat_no', String(chatNo));
+        await postForm('/chat/deleteChat', data);
+        window.close();
+    });
+
+    const renameToggle = document.getElementById('renameToggle');
+    const renameForm = document.getElementById('renameForm');
+    if (renameToggle && renameForm) {
+        renameToggle.addEventListener('click', () => { renameForm.hidden = !renameForm.hidden; });
+        renameForm.addEventListener('submit', async event => {
+            event.preventDefault();
+            try {
+                const result = await postForm(renameForm.action, new FormData(renameForm));
+                document.getElementById('roomTitle').textContent = result.chat_title;
+                renameForm.hidden = true;
+            } catch (error) {
+                window.alert(error.message);
+            }
+        });
+    }
+</script>
+</body>
+</html>

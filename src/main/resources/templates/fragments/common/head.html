@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:fragment="head(title)">
+    <meta http-equiv="Content-Type" content="text/html; charset=UTF-8"/>
+    <meta name="viewport" content="width=device-width">
+    <meta name="_csrf" th:content="${_csrf.token}">
+    <meta name="_csrf_header" th:content="${_csrf.headerName}">
+
+    <title>FLOWOLF</title>
+
+    <!-- favicon -->
+    <link rel="shortcut icon" href="/image/favicon.ico">
+
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"
+            integrity="sha256-/JqT3SQfawRcv/BIHPThkBvs0OEvtFFmqPF/lYI/Cxo="
+            crossorigin="anonymous"></script>
+    <script>
+        $(function () {
+            const token = $("meta[name='_csrf']").attr("content");
+            const header = $("meta[name='_csrf_header']").attr("content");
+            $.ajaxSetup({beforeSend: function (xhr) { xhr.setRequestHeader(header, token); }});
+        });
+    </script>
+
+    <!-- jQuery UI JS -->
+    <script src="https://code.jquery.com/ui/1.13.3/jquery-ui.min.js"></script>
+
+    <!-- jQuery UI CSS -->
+    <link rel="stylesheet" href="https://code.jquery.com/ui/1.13.3/themes/base/jquery-ui.css" type="text/css" />
+
+    <!-- font-awesome CSS -->
+    <link rel="stylesheet" href="https://use.fontawesome.com/releases/v5.2.0/css/all.css">
+
+    <!-- bootstrap CSS -->
+    <link rel="stylesheet" href="/css/bootstrap.min.css">
+
+    <!-- bootstrap JS -->
+    <script src="https://maxcdn.bootstrapcdn.com/bootstrap/3.4.1/js/bootstrap.min.js"></script>
+
+    <!-- bootstrap-theme CSS -->
+    <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/3.4.1/css/bootstrap-theme.min.css">
+
+    <!-- fileEx JS -->
+    <script src="/js/fileEx.js"></script>
+
+    <!-- 정규식 -->
+    <script src="/js/regEx.js"></script>
+
+    <!-- FLOWOLF CUSTOM JS -->
+    <script src="/js/flowolf_custom.js"></script>
+
+    <!-- Get Date JS -->
+    <script src="/js/getDate.js"></script>
+
+    <!-- datepicker CSS & JS -->
+    <link rel="stylesheet" href="/css/datepicker.min.css">
+    <script src="/js/datepicker.min.js"></script>
+    <script src="/js/datepicker.en.js"></script>
+    <script src="/js/datepicker.ko.js"></script>
+
+    <!-- swiper CSS & JS -->
+    <link rel="stylesheet" href="/css/swiper.min.css">
+    <script src="/js/swiper.js"></script>
+
+    <!-- scroll custom CSS & JS -->
+    <link rel="stylesheet" href="https://unpkg.com/simplebar@latest/dist/simplebar.min.css" />
+    <script src="https://unpkg.com/simplebar@latest/dist/simplebar.js"></script>
+
+    <!-- custom style -->
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="/css/common.css">
+    <link rel="stylesheet" href="/css/style_color.css">
+    <link rel="stylesheet" href="/css/style_font.min.css">
+    <link rel="stylesheet" href="/css/style_margin.css">
+    <link rel="stylesheet" href="/css/style_padding.css">
+    <link rel="stylesheet" href="/css/style_chat_icon_popup.css">
+    <link rel="stylesheet" href="/css/style_collection.css">
+    <link rel="stylesheet" href="/css/style_post.css">
+
+</head>

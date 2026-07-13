@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>대화상대 초대</title>
+    <link rel="stylesheet" href="/css/common.css">
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="/css/style_chat_icon_popup.css">
+</head>
+<body>
+<main class="create-chat-wrap">
+    <header class="creat-chat-head">
+        <div class="head-title back-color-pupple-l">대화상대 초대</div>
+    </header>
+    <section class="creat-chat-con active">
+        <input id="partnerFilter" type="search" class="chat-search-input" placeholder="이메일, 닉네임 검색">
+        <form th:action="@{/chat/insertMulti}" method="post" id="chatInsertMulti">
+            <div class="chat-box-wrap">
+                <div class="chat-profile-wrap friend-profile" id="partnerList">
+                    <label class="chat-profile-box friend-list"
+                           th:each="recipient : ${recipients}"
+                           th:data-search="${recipient.memberId + ' ' + recipient.nickname}">
+                        <img th:src="@{/mem/pic(mem_id=${recipient.memberId})}" alt="" width="40">
+                        <span th:text="${recipient.nickname}">닉네임</span>
+                        <span th:text="${recipient.memberId}">이메일</span>
+                        <input type="checkbox" name="ptn" th:value="${recipient.memberId}">
+                    </label>
+                </div>
+            </div>
+            <div class="creat-btn-box">
+                <button type="button" id="cancelButton">취소</button>
+                <button type="submit">초대</button>
+            </div>
+        </form>
+    </section>
+</main>
+<script>
+    document.getElementById('partnerFilter').addEventListener('input', event => {
+        const term = event.target.value.toLocaleLowerCase('ko');
+        document.querySelectorAll('#partnerList [data-search]').forEach(item => {
+            item.hidden = !item.dataset.search.toLocaleLowerCase('ko').includes(term);
+        });
+    });
+    document.getElementById('cancelButton').addEventListener('click', () => window.close());
+    document.getElementById('chatInsertMulti').addEventListener('submit', event => {
+        if (!event.currentTarget.querySelector('input[name="ptn"]:checked')) {
+            event.preventDefault();
+            window.alert('대화상대를 선택해 주세요.');
+        }
+    });
+</script>
+</body>
+</html>

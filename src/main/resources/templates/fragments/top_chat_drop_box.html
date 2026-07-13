@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<div th:fragment="top_chat_drop_box">
+    <div class="top-wrap">
+        <strong class="float-left">채팅</strong>
+        <button type="button" id="chatCreateButton" class="chat-create float-right" aria-label="새 채팅 만들기">
+            <i class="flow-icon icon-chat-plus"></i>
+        </button>
+    </div>
+    <div class="chat-drop-con-wrap">
+        <div class="chat-search-box">
+            <i class="fas fa-search color-gray"></i>
+            <input type="search" id="chatRoomFilter" class="chat-search-input" placeholder="채팅방 제목 검색">
+        </div>
+        <div class="chat-box-wrap" id="chatRoomList" aria-live="polite"></div>
+    </div>
+
+    <script>
+        (() => {
+            const list = document.getElementById('chatRoomList');
+            const filter = document.getElementById('chatRoomFilter');
+            const csrfToken = document.querySelector('meta[name="_csrf"]').content;
+            const csrfHeader = document.querySelector('meta[name="_csrf_header"]').content;
+
+            function text(tag, className, value) {
+                const node = document.createElement(tag);
+                node.className = className;
+                node.textContent = value == null ? '' : String(value);
+                return node;
+            }
+
+            function renderRoom(room) {
+                const box = document.createElement('button');
+                box.type = 'button';
+                box.className = 'chat-box';
+                box.dataset.search = room.title.toLocaleLowerCase('ko');
+                const info = document.createElement('span');
+                info.className = 'chat-info-box';
+                info.appendChild(text('strong', 'chat-id dis-block size-16 color-black', room.title));
+                info.appendChild(text('span', 'chat-cont martop-5 size-14 color-gray', room.latestContent));
+                info.appendChild(text('span', 'chat-date dis-block martop-10 size-14 color-gray-l', room.latestTime));
+                info.appendChild(text('span', 'in_mem_num', room.memberCount + '명'));
+                box.appendChild(info);
+                box.addEventListener('click', () => {
+                    window.open('/chat/detail?chat_no=' + encodeURIComponent(room.chatNo), 'chat-' + room.chatNo,
+                        'width=467,height=640,top=100,left=100');
+                });
+                list.appendChild(box);
+            }
+
+            async function loadChats() {
+                const response = await fetch('/chat/search', {method: 'POST', headers: {[csrfHeader]: csrfToken}});
+                if (!response.ok) return;
+                const data = await response.json();
+                list.replaceChildren();
+                data.chatList.forEach(renderRoom);
+            }
+
+            filter.addEventListener('input', () => {
+                const term = filter.value.toLocaleLowerCase('ko');
+                list.querySelectorAll('[data-search]').forEach(room => {
+                    room.hidden = !room.dataset.search.includes(term);
+                });
+            });
+            document.getElementById('chatCreateButton').addEventListener('click', () => {
+                window.open('/chat/createChat', 'new-chat', 'width=467,height=650,top=100,left=100');
+            });
+            document.querySelector('.chat-ptn').addEventListener('click', loadChats);
+        })();
+    </script>
+</div>
+</html>
